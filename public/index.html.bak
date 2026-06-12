@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Debate Graph — Argument Map UI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;510;590;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    /* ========================================
+       DESIGN TOKENS
+    ======================================== */
+    :root {
+      --bg: #0a0a0c;
+      --bg-panel: #111114;
+      --bg-surface: #1a1a1f;
+      --bg-elevated: #222228;
+      --bg-hover: rgba(255,255,255,0.04);
+
+      --text-1: #f0f0f2;
+      --text-2: #b8b8c0;
+      --text-3: #787880;
+      --text-4: #4a4a52;
+
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-dim: rgba(99,102,241,0.15);
+
+      --support: #22c55e;
+      --support-dim: rgba(34,197,94,0.12);
+      --support-border: rgba(34,197,94,0.25);
+
+      --challenge: #ef4444;
+      --challenge-dim: rgba(239,68,68,0.12);
+      --challenge-border: rgba(239,68,68,0.25);
+
+      --pending: #eab308;
+      --pending-dim: rgba(234,179,8,0.12);
+      --pending-border: rgba(234,179,8,0.25);
+
+      --objection: #f97316;
+      --objection-dim: rgba(249,115,22,0.12);
+      --objection-border: rgba(249,115,22,0.25);
+
+      --line: #2a2a32;
+      --line-strong: #3a3a44;
+      --line-accent: #6366f1;
+
+      --border: rgba(255,255,255,0.06);
+      --border-strong: rgba(255,255,255,0.1);
+
+      --radius: 8px;
+      --radius-sm: 5px;
+      --radius-lg: 12px;
+
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+      --shadow-lg: 0 8px 24px rgba(0,0,0,0.5);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { font-size: 14px; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      font-feature-settings: 'cv01', 'ss03';
+      background: var(--bg);
+      color: var(--text-1);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* ========================================
+       TOP NAV
+    ======================================== */
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 44px;
+      padding: 0 16px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 590;
+      color: var(--text-1);
+      letter-spacing: -0.1px;
+    }
+
+    .nav-brand-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .nav-crumb {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-3);
+    }
+
+    .nav-crumb a {
+      color: var(--text-3);
+      text-decoration: none;
+    }
+
+    .nav-crumb a:hover { color: var(--text-1); }
+
+    .nav-crumb-sep { color: var(--text-4); }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-badge {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10px;
+      color: var(--text-3);
+      background: var(--bg-surface);
+      padding: 3px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    /* ========================================
+       MAIN LAYOUT
+    ======================================== */
+    .main {
+      display: grid;
+      grid-template-columns: 248px 1fr 280px;
+      height: calc(100vh - 44px);
+    }
+
+    /* ========================================
+       LEFT SIDEBAR
+    ======================================== */
+    .sidebar-l {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sb-section {
+      padding: 14px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sb-section:last-child {
+      border-bottom: none;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .sb-title {
+      font-size: 10px;
+      font-weight: 590;
+      color: var(--text-4);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 10px;
+    }
+
+    /* Participants */
+    .participants {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .participant {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+    }
+
+    .participant:hover { background: var(--bg-hover); }
+
+    .participant-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 9px;
+      font-weight: 600;
+      color: white;
+      flex-shrink: 0;
+    }
+
+    .avatar-pro { background: var(--accent); }
+    .avatar-con { background: var(--challenge); }
+    .avatar-judge { background: var(--pending); }
+
+    .participant-name {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-2);
+    }
+
+    .participant-score {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--text-3);
+      margin-left: auto;
+    }
+
+    /* Claim Tree */
+    .tree {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .tree-node {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      position: relative;
+      transition: background 0.12s;
+    }
+
+    .tree-node:hover { background: var(--bg-hover); }
+    .tree-node.active {
+      background: var(--accent-dim);
+    }
+
+    .tree-node::before {
+      content: '';
+      position: absolute;
+      left: 14px;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--line);
+    }
+
+    .tree-node.active::before { background: var(--line-accent); }
+
+    .tree-indent {
+      width: 18px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 3px;
+    }
+
+    .tree-leaf {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 5px;
+    }
+
+    .leaf-challenged { background: var(--challenge); box-shadow: 0 0 4px rgba(239,68,68,0.4); }
+    .leaf-supported { background: var(--support); }
+    .leaf-neutral { background: var(--text-4); }
+    .leaf-pending { background: var(--pending); }
+
+    .tree-label {
+      font-size: 11px;
+      color: var(--text-2);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .tree-node.active .tree-label {
+      color: var(--text-1);
+      font-weight: 500;
+    }
+
+    .tree-branch {
+      font-size: 9px;
+      color: var(--text-4);
+      margin-top: 1px;
+    }
+
+    /* Mini timeline */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tl-item {
+      display: flex;
+      gap: 8px;
+      position: relative;
+      padding-left: 12px;
+    }
+
+    .tl-item::before {
+      content: '';
+      position: absolute;
+      left: 3px;
+      top: 14px;
+      bottom: -8px;
+      width: 1px;
+      background: var(--border);
+    }
+
+    .tl-item:last-child::before { display: none; }
+
+    .tl-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 4px;
+      position: absolute;
+      left: 0;
+    }
+
+    .tl-dot.challenge { background: var(--challenge); }
+    .tl-dot.claim { background: var(--accent); }
+    .tl-dot.response { background: var(--support); }
+
+    .tl-text {
+      font-size: 11px;
+      color: var(--text-3);
+      line-height: 1.4;
+    }
+
+    .tl-text strong {
+      color: var(--text-2);
+      font-weight: 500;
+    }
+
+    .tl-time {
+      font-size: 10px;
+      color: var(--text-4);
+      margin-top: 1px;
+    }
+
+    /* ========================================
+       CENTER — GRAPH CANVAS
+    ======================================== */
+    .canvas {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* Claim Header */
+    .claim-header {
+      padding: 14px 24px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .claim-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .claim-label {
+      font-size: 10px;
+      font-weight: 590;
+      color: var(--text-4);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .claim-badges {
+      display: flex;
+      gap: 4px;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .badge-challenged {
+      color: var(--challenge);
+      border-color: var(--challenge-border);
+      background: var(--challenge-dim);
+    }
+
+    .badge-supported {
+      color: var(--support);
+      border-color: var(--support-border);
+      background: var(--support-dim);
+    }
+
+    .badge-neutral {
+      color: var(--text-3);
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+    }
+
+    .badge-pending {
+      color: var(--pending);
+      border-color: var(--pending-border);
+      background: var(--pending-dim);
+    }
+
+    .claim-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-1);
+      line-height: 1.4;
+    }
+
+    .claim-desc {
+      font-size: 12px;
+      color: var(--text-3);
+      margin-top: 3px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      padding: 0 24px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-3);
+      padding: 9px 12px;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .tab:hover { color: var(--text-2); }
+
+    .tab.active {
+      color: var(--accent-hover);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-count {
+      font-size: 10px;
+      background: var(--bg-surface);
+      padding: 1px 5px;
+      border-radius: 3px;
+      margin-left: 4px;
+      color: var(--text-4);
+    }
+
+    /* Graph viewport */
+    .graph-viewport {
+      flex: 1;
+      overflow: auto;
+      padding: 32px 24px;
+      position: relative;
+    }
+
+    .graph-viewport::-webkit-scrollbar { width: 5px; height: 5px; }
+    .graph-viewport::-webkit-scrollbar-track { background: transparent; }
+    .graph-viewport::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+
+    /* ========================================
+       THE GRAPH (Argument Map)
+    ======================================== */
+    .argmap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Claim Node */
+    .node {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      min-width: 240px;
+      max-width: 380px;
+      position: relative;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .node:hover {
+      border-color: var(--line-accent);
+      box-shadow: 0 0 0 1px var(--accent-dim), var(--shadow-sm);
+    }
+
+    .node.focused {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), var(--shadow-md);
+    }
+
+    .node-challenged {
+      border-color: var(--challenge-border);
+    }
+
+    .node-challenged:hover {
+      border-color: var(--challenge);
+      box-shadow: 0 0 0 1px rgba(239,68,68,0.2), var(--shadow-sm);
+    }
+
+    .node-supported {
+      border-color: var(--support-border);
+    }
+
+    .node-pending {
+      border-color: var(--pending-border);
+    }
+
+    .node-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .node-id {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      color: var(--text-4);
+      letter-spacing: 0.3px;
+    }
+
+    .node-status {
+      font-size: 9px;
+      font-weight: 500;
+      padding: 1px 6px;
+      border-radius: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .status-challenged { color: var(--challenge); background: var(--challenge-dim); }
+    .status-supported { color: var(--support); background: var(--support-dim); }
+    .status-neutral { color: var(--text-3); background: var(--bg-hover); }
+    .status-pending { color: var(--pending); background: var(--pending-dim); }
+
+    .node-text {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-1);
+      line-height: 1.5;
+    }
+
+    .node-footer {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .node-tag {
+      font-size: 10px;
+      font-weight: 500;
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .tag-challenge { color: var(--challenge); background: var(--challenge-dim); }
+    .tag-support { color: var(--support); background: var(--support-dim); }
+    .tag-neutral { color: var(--text-3); background: var(--bg-hover); }
+
+    .node-evidence {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: var(--bg-panel);
+      border-radius: var(--radius-sm);
+      border-left: 2px solid var(--accent);
+    }
+
+    .evidence-label {
+      font-size: 9px;
+      font-weight: 590;
+      color: var(--text-4);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 3px;
+    }
+
+    .evidence-text {
+      font-size: 11px;
+      color: var(--text-2);
+      line-height: 1.4;
+      font-style: italic;
+    }
+
+    .evidence-source {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      color: var(--accent-hover);
+      margin-top: 4px;
+    }
+
+    /* Connector */
+    .connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .connector-line {
+      width: 2px;
+      height: 28px;
+      background: var(--line);
+    }
+
+    .connector-line.accent { background: var(--line-accent); }
+    .connector-line.challenge { background: var(--challenge-border); }
+
+    .connector-arrow {
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 7px solid var(--line);
+    }
+
+    .connector-arrow.accent { border-top-color: var(--line-accent); }
+    .connector-arrow.challenge { border-top-color: var(--challenge-border); }
+
+    /* Convergent / divergent branch connector */
+    .branch-join {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      position: relative;
+    }
+
+    .branch-hline {
+      height: 2px;
+      background: var(--line);
+      width: 100%;
+    }
+
+    .branch-hline.accent { background: var(--line-accent); }
+
+    /* Children container */
+    .children {
+      display: flex;
+      gap: 32px;
+      position: relative;
+    }
+
+    .child-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+    }
+
+    /* Logical connection label */
+    .logic-box {
+      background: var(--accent-dim);
+      border: 1px solid rgba(99,102,241,0.2);
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--accent-hover);
+      text-align: center;
+      margin: 4px 0;
+    }
+
+    .logic-box.co-premise {
+      background: rgba(99,102,241,0.08);
+      border-color: rgba(99,102,241,0.15);
+      border-style: dashed;
+      color: var(--text-3);
+      font-style: italic;
+    }
+
+    /* Inference arrow label */
+    .inference-label {
+      font-size: 9px;
+      color: var(--text-4);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      padding: 2px 0;
+    }
+
+    /* Challenge indicator on edge */
+    .edge-challenge {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      background: var(--challenge-dim);
+      border: 1px solid var(--challenge-border);
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--challenge);
+      margin: 4px 0;
+    }
+
+    /* ======== CONVERGENT PREMISES (independent reasons) ======== */
+    .convergent {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .convergent-label {
+      font-size: 9px;
+      font-weight: 500;
+      color: var(--support);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      padding: 2px 8px;
+      border: 1px solid var(--support-border);
+      border-radius: 999px;
+      background: var(--support-dim);
+      margin-bottom: 4px;
+    }
+
+    /* ======== CO-PREMISES (joint support) ======== */
+    .co-premise-join {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border: 1px solid var(--border-strong);
+      border-style: dashed;
+      border-radius: 999px;
+      font-size: 10px;
+      color: var(--text-3);
+      margin: 4px 0;
+    }
+
+    .co-premise-join::before {
+      content: 'joint';
+      font-weight: 500;
+      font-style: italic;
+    }
+
+    /* ======== INFERENCE ARROW ======== */
+    .inference {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .inference-rule {
+      font-size: 9px;
+      color: var(--text-4);
+      background: var(--bg-surface);
+      padding: 1px 5px;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+      margin-bottom: 2px;
+    }
+
+    /* ========================================
+       NODE TYPES
+    ======================================== */
+
+    /* Conclusion node (root) */
+    .node-conclusion {
+      border-width: 2px;
+      background: linear-gradient(135deg, var(--bg-surface) 0%, var(--accent-dim) 100%);
+    }
+
+    /* Objection node */
+    .node-objection {
+      border-color: var(--objection-border);
+      background: var(--objection-dim);
+    }
+
+    .node-objection .node-text { color: var(--objection); }
+
+    /* Intermediate conclusion */
+    .node-intermediate {
+      border-style: dashed;
+    }
+
+    /* Collapsed node indicator */
+    .node-collapsed {
+      padding: 8px 14px;
+      min-width: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .collapsed-count {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--accent-hover);
+    }
+
+    /* ========================================
+       RIGHT SIDEBAR
+    ======================================== */
+    .sidebar-r {
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .action-section {
+      padding: 14px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .action-section:last-child { border-bottom: none; }
+
+    .as-title {
+      font-size: 10px;
+      font-weight: 590;
+      color: var(--text-4);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 10px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.12s;
+      width: 100%;
+      text-align: center;
+      color: var(--text-2);
+    }
+
+    .btn + .btn { margin-top: 5px; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: transparent;
+      border-color: var(--border-strong);
+      color: var(--text-2);
+    }
+    .btn-secondary:hover { background: var(--bg-hover); color: var(--text-1); }
+
+    .btn-danger {
+      background: transparent;
+      border-color: var(--challenge-border);
+      color: var(--challenge);
+    }
+    .btn-danger:hover { background: var(--challenge-dim); }
+
+    .btn-success {
+      background: transparent;
+      border-color: var(--support-border);
+      color: var(--support);
+    }
+    .btn-success:hover { background: var(--support-dim); }
+
+    .btn-group { display: flex; gap: 5px; }
+    .btn-group .btn { flex: 1; }
+
+    /* Textarea */
+    .input-area {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--text-1);
+      width: 100%;
+      resize: vertical;
+      min-height: 56px;
+      outline: none;
+      transition: border-color 0.12s;
+    }
+
+    .input-area::placeholder { color: var(--text-4); }
+    .input-area:focus { border-color: var(--accent); }
+
+    .input-label {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-3);
+      margin-bottom: 4px;
+    }
+
+    .input-field {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--text-1);
+      width: 100%;
+      outline: none;
+      transition: border-color 0.12s;
+    }
+
+    .input-field::placeholder { color: var(--text-4); }
+    .input-field:focus { border-color: var(--accent); }
+
+    /* Challenge cards in sidebar */
+    .challenge-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      margin-bottom: 6px;
+    }
+
+    .cc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .cc-author {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .cc-avatar {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 7px;
+      font-weight: 600;
+      color: white;
+      background: var(--challenge);
+    }
+
+    .cc-name {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-2);
+    }
+
+    .cc-body {
+      font-size: 11px;
+      color: var(--text-3);
+      line-height: 1.45;
+    }
+
+    /* Guide */
+    .guide {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .guide-step {
+      display: flex;
+      gap: 8px;
+    }
+
+    .gs-num {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: grid;
+      place-items: center;
+      font-size: 9px;
+      font-weight: 600;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .gs-text {
+      font-size: 11px;
+      color: var(--text-3);
+      line-height: 1.45;
+    }
+
+    .gs-text strong { color: var(--text-2); font-weight: 500; }
+
+    /* ========================================
+       SECTION LABELS (on graph)
+    ======================================== */
+    .section-label {
+      font-size: 9px;
+      font-weight: 590;
+      color: var(--text-4);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 2px 0;
+      align-self: flex-start;
+      margin-left: 4px;
+      margin-bottom: 6px;
+    }
+
+    /* ========================================
+       RESPONSIVE
+    ======================================== */
+    @media (max-width: 1100px) {
+      .main { grid-template-columns: 200px 1fr 240px; }
+    }
+    @media (max-width: 860px) {
+      .main { grid-template-columns: 1fr; }
+      .sidebar-l, .sidebar-r { display: none; }
+    }
+
+    /* ========================================
+       ANIMATIONS
+    ======================================== */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .node { animation: fadeUp 0.2s ease-out both; }
+
+    /* Stagger children */
+    .children .child-col:nth-child(1) .node { animation-delay: 0.05s; }
+    .children .child-col:nth-child(2) .node { animation-delay: 0.1s; }
+    .children .child-col:nth-child(3) .node { animation-delay: 0.15s; }
+    .children .child-col:nth-child(4) .node { animation-delay: 0.2s; }
+
+    /* ========================================
+       MINIMAP
+    ======================================== */
+    .minimap {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      width: 140px;
+      height: 90px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px;
+      opacity: 0.6;
+      transition: opacity 0.15s;
+    }
+
+    .minimap:hover { opacity: 1; }
+
+    /* ========================================
+       TOOLBAR
+    ======================================== */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 24px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toolbar-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-3);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .toolbar-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-1);
+      border-color: var(--border-strong);
+    }
+
+    .toolbar-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    .toolbar-label {
+      font-size: 10px;
+      color: var(--text-4);
+      margin-left: 6px;
+    }
+
+    /* ========================================
+       HUB PAGE (separate scrollable section)
+    ======================================== */
+    .hub {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hub-hero {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 24px;
+      text-align: center;
+    }
+
+    .hub-title {
+      font-size: 36px;
+      font-weight: 500;
+      color: var(--text-1);
+      letter-spacing: -0.5px;
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+
+    .hub-subtitle {
+      font-size: 15px;
+      color: var(--text-3);
+      max-width: 440px;
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+
+    .hub-actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 48px;
+    }
+
+    .hub-actions .btn { width: auto; min-width: 120px; }
+
+    /* Debate cards grid */
+    .debates-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 10px;
+      max-width: 1000px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 24px 24px;
+    }
+
+    .debate-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      cursor: pointer;
+    }
+
+    .debate-card:hover {
+      border-color: var(--line-accent);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .dc-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .dc-status {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    .dc-status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .dc-dot-challenge { background: var(--challenge); }
+    .dc-dot-active { background: var(--support); }
+    .dc-dot-pending { background: var(--pending); }
+
+    .dc-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-1);
+      line-height: 1.45;
+      margin-bottom: 6px;
+    }
+
+    .dc-meta {
+      display: flex;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--text-3);
+    }
+
+    .dc-meta-item {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .dc-participants {
+      display: flex;
+      gap: -4px;
+      margin-top: 10px;
+    }
+
+    .dc-avatar {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid var(--bg-surface);
+      display: grid;
+      place-items: center;
+      font-size: 8px;
+      font-weight: 600;
+      color: white;
+    }
+
+    .dc-avatar:nth-child(1) { background: var(--accent); }
+    .dc-avatar:nth-child(2) { background: var(--challenge); z-index: 1; }
+    .dc-avatar:nth-child(3) { background: var(--pending); z-index: 2; }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================ -->
+  <!-- HUB PAGE                                    -->
+  <!-- ============================================ -->
+  <div class="hub">
+    <nav class="nav">
+      <div class="nav-left">
+        <div class="nav-brand">
+          <div class="nav-brand-icon">⚖</div>
+          Debate Hub
+        </div>
+      </div>
+      <div class="nav-right">
+        <div class="nav-badge">v2.0</div>
+        <button class="btn btn-secondary" style="width:auto;padding:4px 10px;font-size:11px;">Sign In</button>
+      </div>
+    </nav>
+
+    <div class="hub-hero">
+      <h1 class="hub-title">Structured Debate Platform</h1>
+      <p class="hub-subtitle">Make it easiest to see the truth and hardest to spread lies. Challenge claims with proof and let logic decide.</p>
+      <div class="hub-actions">
+        <button class="btn btn-primary">+ New Debate</button>
+        <button class="btn btn-secondary">Join by ID</button>
+      </div>
+
+      <div class="debates-grid">
+        <div class="debate-card">
+          <div class="dc-header">
+            <div class="dc-status"><div class="dc-status-dot dc-dot-challenge"></div> 3 challenges pending</div>
+            <span class="badge badge-challenged">Active</span>
+          </div>
+          <div class="dc-title">Do not vaccinate your children, the mercury in vaccines causes harmful effects</div>
+          <div class="dc-meta">
+            <span class="dc-meta-item">👥 2 participants</span>
+            <span class="dc-meta-item">📊 5 claims</span>
+            <span class="dc-meta-item">⚡ 3 challenges</span>
+          </div>
+          <div class="dc-participants">
+            <div class="dc-avatar">RF</div>
+            <div class="dc-avatar">JD</div>
+          </div>
+        </div>
+
+        <div class="debate-card">
+          <div class="dc-header">
+            <div class="dc-status"><div class="dc-status-dot dc-dot-active"></div> 2 claims defended</div>
+            <span class="badge badge-supported">Active</span>
+          </div>
+          <div class="dc-title">Climate change is primarily caused by human activity</div>
+          <div class="dc-meta">
+            <span class="dc-meta-item">👥 4 participants</span>
+            <span class="dc-meta-item">📊 12 claims</span>
+            <span class="dc-meta-item">⚡ 7 challenges</span>
+          </div>
+          <div class="dc-participants">
+            <div class="dc-avatar">AK</div>
+            <div class="dc-avatar">BM</div>
+            <div class="dc-avatar">CL</div>
+          </div>
+        </div>
+
+        <div class="debate-card">
+          <div class="dc-header">
+            <div class="dc-status"><div class="dc-status-dot dc-dot-pending"></div> Awaiting response</div>
+            <span class="badge badge-neutral">Open</span>
+          </div>
+          <div class="dc-title">Universal basic income would improve economic stability</div>
+          <div class="dc-meta">
+            <span class="dc-meta-item">👥 2 participants</span>
+            <span class="dc-meta-item">📊 8 claims</span>
+            <span class="dc-meta-item">⚡ 2 challenges</span>
+          </div>
+          <div class="dc-participants">
+            <div class="dc-avatar">DW</div>
+            <div class="dc-avatar">EL</div>
+          </div>
+        </div>
+
+        <div class="debate-card">
+          <div class="dc-header">
+            <div class="dc-status"><div class="dc-status-dot dc-dot-challenge"></div> 1 unresolved</div>
+            <span class="badge badge-challenged">Active</span>
+          </div>
+          <div class="dc-title">Social media has a net negative effect on mental health</div>
+          <div class="dc-meta">
+            <span class="dc-meta-item">👥 3 participants</span>
+            <span class="dc-meta-item">📊 6 claims</span>
+            <span class="dc-meta-item">⚡ 4 challenges</span>
+          </div>
+          <div class="dc-participants">
+            <div class="dc-avatar">FK</div>
+            <div class="dc-avatar">GP</div>
+            <div class="dc-avatar">HL</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- DEBATE VIEW — THE ARGUMENT MAP              -->
+  <!-- ============================================ -->
+  <nav class="nav" style="border-top: 2px solid var(--line-accent);">
+    <div class="nav-left">
+      <div class="nav-brand">
+        <div class="nav-brand-icon">⚖</div>
+      </div>
+      <div class="nav-crumb">
+        <a href="#">Debate Hub</a>
+        <span class="nav-crumb-sep">/</span>
+        <span style="color:var(--text-1);">Debate #11</span>
+      </div>
+    </div>
+    <div class="nav-right">
+      <div class="nav-badge">ID: 11</div>
+      <button class="btn btn-secondary" style="width:auto;padding:4px 10px;font-size:11px;">Home</button>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar-l">
+      <div class="sb-section">
+        <div class="sb-title">Participants</div>
+        <div class="participants">
+          <div class="participant">
+            <div class="participant-avatar avatar-pro">RF</div>
+            <span class="participant-name">Roger F.</span>
+            <span class="participant-score">+12</span>
+          </div>
+          <div class="participant">
+            <div class="participant-avatar avatar-con">JD</div>
+            <span class="participant-name">Jane D.</span>
+            <span class="participant-score">+8</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-title">Argument Tree</div>
+        <div class="tree">
+          <div class="tree-node active">
+            <div class="tree-leaf leaf-challenged"></div>
+            <span class="tree-label">Do not vaccinate your children...</span>
+          </div>
+          <div class="tree-node" style="padding-left:18px;">
+            <div class="tree-leaf leaf-challenged"></div>
+            <span class="tree-label">Vaccines contain Mercury (Thimerosal)</span>
+          </div>
+          <div class="tree-node" style="padding-left:18px;">
+            <div class="tree-leaf leaf-neutral"></div>
+            <span class="tree-label">Mercury causes these bad effects</span>
+          </div>
+          <div class="tree-node" style="padding-left:18px;">
+            <div class="tree-leaf leaf-pending"></div>
+            <span class="tree-label">Thimerosal causes autism</span>
+          </div>
+          <div class="tree-node" style="padding-left:18px;">
+            <div class="tree-leaf leaf-neutral"></div>
+            <span class="tree-label">Thimerosal causes neurological damage</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-title">Activity</div>
+        <div class="timeline">
+          <div class="tl-item">
+            <div class="tl-dot challenge"></div>
+            <div class="tl-text"><strong>Jane</strong> challenged "Vaccines contain Mercury"</div>
+            <div class="tl-time">2m ago</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot claim"></div>
+            <div class="tl-text"><strong>Roger</strong> added sub-claim</div>
+            <div class="tl-time">15m ago</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot response"></div>
+            <div class="tl-text"><strong>Jane</strong> responded to challenge</div>
+            <div class="tl-time">1h ago</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot challenge"></div>
+            <div class="tl-text"><strong>Jane</strong> challenged root claim</div>
+            <div class="tl-time">2h ago</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER: GRAPH -->
+    <section class="canvas">
+      <!-- Claim Header -->
+      <div class="claim-header">
+        <div class="claim-header-row">
+          <span class="claim-label">Focusing on Claim</span>
+          <div class="claim-badges">
+            <span class="badge badge-challenged">⚡ Challenged</span>
+            <span class="badge badge-neutral">Intermediate</span>
+          </div>
+        </div>
+        <div class="claim-title">Do not vaccinate your children, the mercury in vaccines cause harmful effects.</div>
+        <div class="claim-desc">Given the proof, vaccinating children would cause harm to the children.</div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <div class="tab active">Argument Map</div>
+        <div class="tab">Challenges <span class="tab-count">2</span></div>
+        <div class="tab">Sources <span class="tab-count">3</span></div>
+        <div class="tab">History</div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <button class="toolbar-btn" title="Zoom in">+</button>
+        <button class=".toolbar-btn" title="Zoom out">−</button>
+        <button class="toolbar-btn" title="Fit to view">⊞</button>
+        <div class="toolbar-sep"></div>
+        <button class="toolbar-btn" title="Expand all">⊕</button>
+        <button class="toolbar-btn" title="Collapse all">⊖</button>
+        <div class="toolbar-sep"></div>
+        <button class="toolbar-btn" title="Change layout">⇌</button>
+        <span class="toolbar-label">Tree layout</span>
+      </div>
+
+      <!-- Graph Viewport -->
+      <div class="graph-viewport">
+        <!-- ======== THE ARGUMENT MAP ======== -->
+        <div class="argmap">
+
+          <!-- ROOT CONCLUSION -->
+          <div class="node node-conclusion focused">
+            <div class="node-header">
+              <span class="node-id">CLAIM #1 · Conclusion</span>
+              <span class="node-status status-challenged">⚡ Challenged</span>
+            </div>
+            <div class="node-text">Do not vaccinate your children, the mercury in vaccines cause harmful effects.</div>
+            <div class="node-footer">
+              <span class="node-tag tag-challenge">2 challenges</span>
+              <span class="node-tag tag-neutral">3 sub-claims</span>
+            </div>
+          </div>
+
+          <!-- CONNECTOR -->
+          <div class="connector">
+            <div class="connector-line accent"></div>
+            <div class="connector-arrow accent"></div>
+          </div>
+
+          <!-- LOGIC LABEL -->
+          <div class="logic-box co-premise">co-premises: both required</div>
+
+          <!-- CONNECTOR to children -->
+          <div class="connector">
+            <div class="connector-line accent"></div>
+          </div>
+
+          <!-- CONVERGENT CHILDREN (independent reasons) -->
+          <div class="convergent-label">↳ convergent premises (each supports independently)</div>
+
+          <div class="children">
+
+            <!-- CHILD 1: Challenged claim -->
+            <div class="child-col">
+              <div class="connector" style="height:8px;">
+                <div class="branch-hline accent"></div>
+              </div>
+              <div class="connector">
+                <div class="connector-arrow accent"></div>
+              </div>
+
+              <div class="node node-challenged">
+                <div class="node-header">
+                  <span class="node-id">CLAIM #2</span>
+                  <span class="node-status status-challenged">⚡ Challenged</span>
+                </div>
+                <div class="node-text">Vaccines contain Mercury (Thimerosal)</div>
+                <div class="node-evidence">
+                  <div class="evidence-label">Evidence</div>
+                  <div class="evidence-text">"Vaccines contain thimerosal as a preservative" — FDA, 1999</div>
+                  <div class="evidence-source">↗ source link</div>
+                </div>
+                <div class="node-footer">
+                  <span class="node-tag tag-challenge">1 challenge</span>
+                  <span class="node-tag tag-neutral">2 sub-claims</span>
+                </div>
+              </div>
+
+              <!-- Challenge indicator on edge -->
+              <div class="edge-challenge">⚡ J. challenged this</div>
+
+              <!-- Sub-claim of Claim #2 -->
+              <div class="connector" style="margin-top:8px;">
+                <div class="connector-line challenge" style="height:24px;"></div>
+                <div class="connector-arrow challenge"></div>
+              </div>
+
+              <div class="node node-pending" style="min-width:200px;">
+                <div class="node-header">
+                  <span class="node-id">CLAIM #4</span>
+                  <span class="node-status status-pending">⏳ Pending</span>
+                </div>
+                <div class="node-text">Thimerosal has not been fully removed from all vaccines</div>
+                <div class="node-footer">
+                  <span class="node-tag tag-neutral">0 challenges</span>
+                  <span class="node-tag tag-pending">awaiting response</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- CHILD 2: Supported claim -->
+            <div class="child-col">
+              <div class="connector" style="height:8px;">
+                <div class="branch-hline accent"></div>
+              </div>
+              <div class="connector">
+                <div class="connector-arrow accent"></div>
+              </div>
+
+              <div class="node">
+                <div class="node-header">
+                  <span class="node-id">CLAIM #3</span>
+                  <span class="node-status status-neutral">● Neutral</span>
+                </div>
+                <div class="node-text">Mercury causes these bad effects (autism, neurological damage)</div>
+                <div class="node-footer">
+                  <span class="node-tag tag-neutral">0 challenges</span>
+                  <span class="node-tag tag-neutral">2 sub-claims</span>
+                </div>
+              </div>
+
+              <!-- CONNECTOR to sub-claims -->
+              <div class="connector" style="margin-top:4px;">
+                <div class="connector-line"></div>
+                <div class="connector-arrow"></div>
+              </div>
+
+              <div class="logic-box co-premise" style="font-size:9px;">serial: chain of reasoning</div>
+
+              <div class="children" style="gap:16px;">
+                <!-- Sub-claim 3a -->
+                <div class="child-col">
+                  <div class="connector" style="height:4px;"></div>
+                  <div class="connector">
+                    <div class="connector-line" style="height:20px;"></div>
+                    <div class="connector-arrow"></div>
+                  </div>
+                  <div class="node" style="min-width:180px;padding:8px 12px;">
+                    <div class="node-header">
+                      <span class="node-id">CLAIM #5</span>
+                    </div>
+                    <div class="node-text">Mercury exposure causes autism</div>
+                    <div class="node-evidence">
+                      <div class="evidence-label">Counter-evidence</div>
+                      <div class="evidence-text">"No link found" — Lancet retracted study, 2010</div>
+                      <div class="evidence-source">↗ source</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Sub-claim 3b -->
+                <div class="child-col">
+                  <div class="connector" style="height:4px;"></div>
+                  <div class="connector">
+                    <div class="connector-line" style="height:20px;"></div>
+                    <div class="connector-arrow"></div>
+                  </div>
+                  <div class="node" style="min-width:180px;padding:8px 12px;">
+                    <div class="node-header">
+                      <span class="node-id">CLAIM #6</span>
+                    </div>
+                    <div class="node-text">Mercury causes neurological damage</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ======== CHALLENGE SECTION (below the main argument) ======== -->
+          <div style="margin-top:24px;"></div>
+          <div class="section-label"> Objections & Challenges</div>
+          <div class="connector">
+            <div class="connector-line challenge" style="height:16px;"></div>
+          </div>
+
+          <div class="children" style="gap:24px;">
+            <!-- Objection 1 -->
+            <div class="child-col">
+              <div class="node node-objection" style="min-width:240px;">
+                <div class="node-header">
+                  <span class="node-id">OBJECTION #1</span>
+                  <span class="node-status status-pending">⏳ Pending</span>
+                </div>
+                <div class="node-text">Thimerosal was removed from most childhood vaccines in 2001. The premise is factually misleading.</div>
+                <div class="node-evidence">
+                  <div class="evidence-label">Evidence</div>
+                  <div class="evidence-text">"Thimerosal in vaccines: a safety review" — WHO, 2023</div>
+                  <div class="evidence-source">↗ who.int/publications</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Objection 2 -->
+            <div class="child-col">
+              <div class="node node-objection" style="min-width:240px;">
+                <div class="node-header">
+                  <span class="node-id">OBJECTION #2</span>
+                  <span class="node-status status-supported">✓ Responded</span>
+                </div>
+                <div class="node-text">The conclusion doesn't follow — even trace amounts of a substance don't automatically prove harm at vaccine dosages.</div>
+                <div class="node-evidence">
+                  <div class="evidence-label">Response</div>
+                  <div class="evidence-text">Roger conceded dosage matters but argues cumulative exposure across multiple vaccines.</div>
+                  <div class="evidence-source">↗ see response thread</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Minimap -->
+        <div class="minimap">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;justify-content:center;">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);"></div>
+            <div style="width:2px;height:12px;background:var(--line);"></div>
+            <div style="display:flex;gap:6px;">
+              <div style="width:8px;height:8px;border-radius:50%;background:var(--challenge);"></div>
+              <div style="width:8px;height:8px;border-radius:50%;background:var(--text-4);"></div>
+            </div>
+            <div style="width:2px;height:8px;background:var(--line);margin-top:2px;"></div>
+            <div style="display:flex;gap:4px;">
+              <div style="width:6px;height:6px;border-radius:50%;background:var(--pending);"></div>
+              <div style="width:6px;height:6px;border-radius:50%;background:var(--text-4);"></div>
+              <div style="width:6px;height:6px;border-radius:50%;background:var(--support);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR -->
+    <aside class="sidebar-r">
+      <div class="action-section">
+        <div class="as-title">Quick Actions</div>
+        <button class="btn btn-primary">⚡ Challenge This Claim</button>
+        <button class="btn btn-secondary">+ Add Supporting Claim</button>
+        <button class="btn btn-secondary">📎 Add Evidence / Source</button>
+        <div class="btn-group" style="margin-top:5px;">
+          <button class="btn btn-secondary">✏ Modify</button>
+          <button class="btn btn-secondary">📋 History</button>
+        </div>
+        <button class="btn btn-danger" style="margin-top:5px;font-size:11px;padding:5px;">🚩 Report Claim</button>
+      </div>
+
+      <div class="action-section">
+        <div class="as-title">Create Challenge</div>
+        <div class="input-label">Challenge type</div>
+        <select class="input-field" style="margin-bottom:8px;">
+          <option>Factual error</option>
+          <option>Missing evidence</option>
+          <option>Logical fallacy</option>
+          <option>Straw man</option>
+        </select>
+        <div class="input-label">Your argument</div>
+        <textarea class="input-area" style="margin-bottom:6px;" placeholder="Explain why this claim is flawed..."></textarea>
+        <div class="input-label">Evidence (optional)</div>
+        <input class="input-field" style="margin-bottom:8px;" placeholder="Link or citation..." />
+        <button class="btn btn-primary">Submit Challenge</button>
+      </div>
+
+      <div class="action-section">
+        <div class="as-title">Active Challenges</div>
+        <div class="challenge-card">
+          <div class="cc-header">
+            <div class="cc-author">
+              <div class="cc-avatar">JD</div>
+              <span class="cc-name">Jane D.</span>
+            </div>
+            <span class="badge badge-pending" style="font-size:9px;">Pending</span>
+          </div>
+          <div class="cc-body">Thimerosal was removed from most childhood vaccines in 2001. The premise is factually misleading.</div>
+          <div class="evidence-label" style="margin-top:6px;">Evidence</div>
+          <div class="evidence-text" style="font-size:10px;">WHO safety review, 2023</div>
+        </div>
+        <div class="challenge-card">
+          <div class="cc-header">
+            <div class="cc-author">
+              <div class="cc-avatar">JD</div>
+              <span class="cc-name">Jane D.</span>
+            </div>
+            <span class="badge badge-supported" style="font-size:9px;">Responded</span>
+          </div>
+          <div class="cc-body">Conclusion doesn't follow — trace amounts don't prove harm.</div>
+        </div>
+      </div>
+
+      <div class="action-section">
+        <div class="as-title">Argument Guide</div>
+        <div class="guide">
+          <div class="guide-step">
+            <div class="gs-num">1</div>
+            <div class="gs-text">The <strong>conclusion</strong> sits at the top. Below it are the <strong>reasons</strong> that support it.</div>
+          </div>
+          <div class="guide-step">
+            <div class="gs-num">2</div>
+            <div class="gs-text"><strong>Convergent</strong> premises each independently support the same conclusion (green labels).</div>
+          </div>
+          <div class="guide-step">
+            <div class="gs-num">3</div>
+            <div class="gs-text"><strong>Serial</strong> chains break a claim into sub-claims that must all be true (purple lines).</div>
+          </div>
+          <div class="guide-step">
+            <div class="gs-num">4</div>
+            <div class="gs-text"><strong>Challenges</strong> (red) attack a claim. The author must respond or concede.</div>
+          </div>
+          <div class="guide-step">
+            <div class="gs-num">5</div>
+            <div class="gs-text">Click any node to <strong>focus</strong> and see its full argument structure.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-section">
+        <div class="as-title">Sources</div>
+        <div style="font-size:11px;color:var(--text-2);display:flex;flex-direction:column;gap:4px;">
+          <a href="#" style="color:var(--accent-hover);text-decoration:none;">WHO — Thimerosal safety review (2023)</a>
+          <a href="#" style="color:var(--accent-hover);text-decoration:none;">FDA — Vaccine preservative fact sheet (1999)</a>
+          <a href="#" style="color:var(--accent-hover);text-decoration:none;">Lancet — Wakefield retraction (2010)</a>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ============================================ -->
+  <!-- DESIGN NOTES                                -->
+  <!-- ============================================ -->
+  <section style="background:var(--bg-panel);border-top:2px solid var(--line-accent);padding:40px 20px;">
+    <div style="max-width:860px;margin:0 auto;">
+      <h2 style="font-size:22px;font-weight:500;color:var(--text-1);letter-spacing:-0.3px;margin-bottom:24px;">Argument Map Design — Research & Decisions</h2>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="guide" style="background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:var(--radius);padding:16px;">
+          <h3 style="font-size:13px;font-weight:590;color:var(--text-1);margin-bottom:8px;">🗺️ Why This Layout</h3>
+          <p class="gs-text">Argument maps are a well-studied visualization type from critical thinking education. This design follows the <strong>Reed & Rowe</strong> standard: conclusion at top, supporting reasons below, arrows showing inference direction. Research shows tree structures outperform raw text for complex reasoning by 20-30% in comprehension tests.</p>
+        </div>
+
+        <div class="guide" style="background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:var(--radius);padding:16px;">
+          <h3 style="font-size:13px;font-weight:590;color:var(--text-1);margin-bottom:8px;">🔀 Convergent vs Serial</h3>
+          <p class="gs-text">The map distinguishes <strong>convergent premises</strong> (independent reasons that each support the conclusion alone — shown side by side with green labels) from <strong>serial/chains</strong> (where A→B→C must all hold — shown vertically with purple lines). This is the key insight from argument mapping theory.</p>
+        </div>
+
+        <div class="guide" style="background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:var(--radius);padding:16px;">
+          <h3 style="font-size:13px;font-weight:590;color:var(--text-1);margin-bottom:8px;">🎨 Color System</h3>
+          <p class="gs-text">Indigo-violet for the brand and active connections. <strong>Red</strong> for challenges/objections (attacks on claims). <strong>Green</strong> for convergent/independent support. <strong>Amber</strong> for pending/awaiting response. Each color has a dim background variant for badges and a border variant for outlines — never pure color on dark.</p>
+        </div>
+
+        <div class="guide" style="background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:var(--radius);padding:16px;">
+          <h3 style="font-size:13px;font-weight:590;color:var(--text-1);margin-bottom:8px;">📐 Node Design</h3>
+          <p class="gs-text">Each claim is a card with: ID badge, status indicator, claim text, optional evidence preview, and metadata tags. The root conclusion has a thicker border and gradient background. Challenged nodes get red borders. Objection nodes use a distinct orange-tinted style. Hover states add a subtle glow.</p>
+        </div>
+
+        <div class="guide" style="background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:var(--radius);padding:16px;">
+          <h3 style="font-size:13px;font-weight:590;color:var(--text-1);margin-bottom:8px;">🔗 Edge Semantics</h3>
+          <p class="gs-text">Lines aren't just connectors — they carry meaning. <strong>Solid purple</strong> = active inference. <strong>Solid red</strong> = challenge/objection. <strong>Dashed</strong> = co-premise (joint support). <strong>Arrows</strong> show inference direction (premises → conclusion). Edge labels explain the logical relationship.</p>
+        </div>
+
+        <div class="guide" style="background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:var(--radius);padding:16px;">
+          <h3 style="font-size:13px;font-weight:590;color:var(--text-1);margin-bottom:8px;">🧠 Readability Principles</h3>
+          <p class="gs-text">1) <strong>Top-down flow</strong> — conclusion first, evidence below. 2) <strong>Progressive disclosure</strong> — click to expand sub-arguments. 3) <strong>Color-coded status</strong> — see claim health at a glance. 4) <strong>Evidence inline</strong> — sources shown on the node, not hidden. 5) <strong>Minimap</strong> — spatial orientation for large debates.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>
